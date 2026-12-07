@@ -62,6 +62,10 @@ if (dump.has_moment_revisions) {
   log('moment_revisions columns:', ri.results.map(c => c.name).join(', '));
 }
 
+const pri = await d1("PRAGMA table_info(post_revisions)");
+dump.post_revisions_columns = pri.results;
+log('post_revisions columns:', pri.results.map(c => c.name).join(', '));
+
 writeFileSync('out/dryrun.json', JSON.stringify(dump, null, 1));
 
 if (MODE === 'dryrun') { log('dryrun 完成（只读，未写库）'); process.exit(0); }
@@ -95,7 +99,10 @@ if (dump.has_moment_revisions) {
   await d1(`INSERT INTO moment_revisions (${keys.join(', ')}) VALUES (${keys.map(() => '?').join(', ')})`, keys.map(k => ins[k]));
   log('修订记录已存入 moment_revisions');
 } else {
-  log('WARN: 无 moment_revisions 表，修订记录无处可存（见报告）');
+  await d1('CREATE TABLE IF NOT EXISTS moment_revisions (id INTEGER PRIMARY KEY AUTOINCREMENT, moment_id INTEGER NOT NULL, content TEXT, note TEXT, created_at INTEGER)');
+  await d1('INSERT INTO moment_revisions (moment_id, content, note, created_at) VALUES (?, ?, ?, ?)',
+    [row.id, newContent, '全量检查批量修订 2026-12-07（说说错数：40 解析→23 解析）', nowSec]);
+  log('无 moment_revisions 表，已按 post_revisions 同口径新建并存修订记录');
 }
 
 // 回读复验（数据层）
