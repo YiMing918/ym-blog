@@ -58,7 +58,7 @@ jobs:
         with:
           node-version: '22'
       - name: upload-artifact 新版冒烟（本仓 backup 用它，升它时这里真跑）
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: dependabot-smoke
           path: .github/dependabot.yml
