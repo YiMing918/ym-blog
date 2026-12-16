@@ -8,6 +8,7 @@ on:
 permissions:
   contents: write
   actions: write
+  issues: write
 
 concurrency:
   group: auto-upgrade-ym-blog
@@ -71,3 +72,23 @@ jobs:
             gh workflow run deploy.yml --ref main
             echo "已提交升级并触发正式部署。"
           fi
+      - name: 大版本感知（跨大版本不自动升，开 issue 留痕不静默过期）
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          OUT=$(npm outdated --json 2>/dev/null || true)
+          MAJORS=$(echo "$OUT" | node -e "
+          let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{
+            try{const o=JSON.parse(d||'{}');
+            const rows=Object.entries(o).filter(([k,v])=>v.latest&&v.current&&v.latest.split('.')[0]!==v.current.split('.')[0])
+              .map(([k,v])=>'- '+k+': 当前 '+v.current+' → 最新 '+v.latest+'（跨大版本，未自动升）');
+            console.log(rows.join('\n'));}catch{console.log('')}
+          })")
+          if [ -z "$MAJORS" ]; then echo "没有跨大版本的依赖更新。"; exit 0; fi
+          echo "$MAJORS"
+          TITLE="依赖大版本更新待评估"
+          EXIST=$(gh issue list --state open --search "$TITLE in:title" --json number --jq 'length')
+          if [ "$EXIST" != "0" ]; then echo "已有同名 open issue，不重复开。"; exit 0; fi
+          printf '每周自动试升级感知到跨大版本依赖（自动升级只跟锁文件允许的范围，大版本可能有破坏性变化，不自动升）：\n\n%s\n\n评估后手动升 package.json 范围并跑全套测试。\n' "$MAJORS" > /tmp/major.md
+          gh issue create --title "$TITLE" --body-file /tmp/major.md
