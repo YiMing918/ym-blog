@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# watchdog.py — 看门狗：每天巡检线上站点，异常开/更新 GitHub Issue 留痕；全好静默。
+# watchdog.py — 看门狗：每天巡检线上站点，异常开/更新 GitHub Issue 留痕；恢复自动关单，全好静默。
 # 跑在 GitHub Actions 里（见 .github/workflows/watchdog.yml），只用 Python 标准库，不依赖第三方包。
 # 要查的东西（都走公开面，不带任何站内数据）：
 #   1. 首页能打开（200）且含站名或文章标记；
@@ -72,7 +72,7 @@ def check_health():
 
 def open_or_update_issue(problems):
     body = "看门狗发现问题（站点：" + SITE_URL + "）：\n\n" + "\n".join(f"- {p}" for p in problems) \
-        + "\n\n先看 MAINTENANCE.md 的故障对照表；处理完把本 Issue 关掉即可，下次再出问题会重新开。"
+        + "\n\n先看 MAINTENANCE.md 的故障对照表；恢复正常后本 Issue 会自动关闭，下次再出问题会重新开。"
 
     def gh(*args):
         # gh 关键调用逐步检查返回值：任一步失败都把错误打进日志并以非零码退出，
@@ -100,6 +100,31 @@ def open_or_update_issue(problems):
     gh("issue", "create", "--title", "🐕 看门狗：站点需要看一眼",
        "--label", ISSUE_LABEL, "--body", body)
     print("看门狗：已新建 Issue 报告本轮问题。")
+
+
+def close_recovered_issue():
+    """恢复自动关单：本轮巡检全好时，关掉之前开的 watchdog 标签 issue。
+    与开单同规矩：gh 调用失败就非零退出标红，不静默吞掉。"""
+    def gh(*args):
+        r = subprocess.run(["gh", *args], capture_output=True, text=True)
+        if r.returncode != 0:
+            print(f"看门狗关单失败：gh {' '.join(args[:3])} 出错：" + ((r.stderr or r.stdout) or "").strip()[:300],
+                  file=sys.stderr)
+            sys.exit(1)
+        return r
+
+    gh("label", "create", ISSUE_LABEL, "--force")
+    existing = gh("issue", "list", "--label", ISSUE_LABEL, "--state", "open", "--json", "number")
+    try:
+        open_nums = [i["number"] for i in json.loads(existing.stdout or "[]")]
+    except Exception:
+        print("看门狗关单失败：gh issue list 返回无法解析：" + (existing.stdout or "")[:200], file=sys.stderr)
+        sys.exit(1)
+    for num in open_nums:
+        gh("issue", "close", str(num), "--comment", "✅ 看门狗巡检已恢复正常，自动关闭本单。")
+        print(f"看门狗：已自动关闭恢复单 #{num}。")
+    if not open_nums:
+        print("看门狗：无 open 报警单，无需关闭。")
 
 
 def heartbeat():
@@ -165,8 +190,10 @@ def main():
             open_or_update_issue(again)
         else:
             print("首轮异常、复查已恢复，按临时抖动处理，不报。")
+            close_recovered_issue()
     else:
         print("看门狗：一切正常。")
+        close_recovered_issue()
     heartbeat()
 
 
