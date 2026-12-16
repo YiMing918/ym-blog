@@ -39,6 +39,9 @@ concurrency:
   group: backup
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
   backup-api:
     runs-on: ubuntu-latest
