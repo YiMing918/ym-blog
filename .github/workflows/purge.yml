@@ -12,6 +12,9 @@ concurrency:
   group: purge
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
   purge:
     runs-on: ubuntu-latest
