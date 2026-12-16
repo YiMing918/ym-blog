@@ -16,6 +16,9 @@ concurrency:
   group: friend-check
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
   friend-check:
     runs-on: ubuntu-latest
