@@ -63,7 +63,10 @@ export async function verifyPassword(env, password, stored) {
       return nodeCrypto.timingSafeEqual(Buffer.from(key), expected);
     }
     if (parts[0] === 'pbkdf2' && parts.length === 4) {
-      const iterations = Number(parts[1]);
+      // 迭代次数钳制 [10000, 100000]（Workers PBKDF2 硬顶 10 万）：存量哈希
+      // 只由本代码以 10 万次生成，超出范围只可能是坏数据/篡改——不钳制的话
+      // 超大值一次登录就能把计算拖死（DoS），过小值则削弱离线爆破阻力。
+      const iterations = Math.min(100000, Math.max(10000, Number(parts[1]) || 100000));
       const salt = unb64(parts[2]);
       const expected = unb64(parts[3]);
       const key = await pbkdf2(input, salt, iterations, expected.length);
