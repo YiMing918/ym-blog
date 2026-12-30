@@ -42,7 +42,7 @@ async function layout(env, request, settings, { title, body, desc = '', adminUse
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)} · ${esc(s.site_name)}</title>
-<meta name="description" content="${esc(desc || s.site_desc || '')}">
+<meta name="description" content="${esc(desc || s.site_desc || (s.site_name + '：文章、说说与收藏记录，照着教程就能搭出你自己的。'))}">
 ${s.og_auto ? `<meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc || s.site_desc || '')}">
 <meta property="og:type" content="${ogImage ? 'article' : 'website'}">${ogImage ? `
@@ -396,8 +396,8 @@ async function renderPostPage(env, request, settings, post, { adminUser, draft }
     ${tags.length ? `<p class="post-tags">${tags.map((x) => `<a class="tag-chip" href="/tag/${esc(x.slug)}"># ${esc(x.name)}</a>`).join(' ')}</p>` : ''}
     ${related.length ? `<section class="related"><h2>相关文章</h2><ul>${related.map((r) => `<li><a href="/post/${esc(r.slug)}">${esc(r.title)}</a></li>`).join('')}</ul></section>` : ''}
     <nav class="prev-next">
-      ${prev ? `<a href="/post/${esc(prev.slug)}">← 上一篇：${esc(prev.title)}</a>` : '<span></span>'}
-      ${next ? `<a href="/post/${esc(next.slug)}">下一篇：${esc(next.title)} →</a>` : '<span></span>'}
+      ${prev ? `<a href="/post/${esc(prev.slug)}">← 更早的一篇：${esc(prev.title)}</a>` : '<span></span>'}
+      ${next ? `<a href="/post/${esc(next.slug)}">更新的一篇：${esc(next.title)} →</a>` : '<span></span>'}
     </nav>
   </article>
   ${commentsHtml}`;

@@ -215,19 +215,19 @@
 
 **访客首页（桌面）**
 
-![访客首页（桌面）](https://gcore.jsdelivr.net/gh/YiMing918/ym-blog@main/docs/preview-home-desktop.png)
+![访客首页（桌面）](https://cdn.jsdelivr.net/gh/YiMing918/ym-blog@main/docs/preview-home-desktop.png)
 
 **访客首页（手机）**
 
-<img src="https://gcore.jsdelivr.net/gh/YiMing918/ym-blog@main/docs/preview-home-mobile.png" width="360" alt="访客首页（手机）">
+<img src="https://cdn.jsdelivr.net/gh/YiMing918/ym-blog@main/docs/preview-home-mobile.png" width="360" alt="访客首页（手机）">
 
 **文章页（目录 + 正文 + 评论区）**
 
-![文章页](https://gcore.jsdelivr.net/gh/YiMing918/ym-blog@main/docs/preview-post.png)
+![文章页](https://cdn.jsdelivr.net/gh/YiMing918/ym-blog@main/docs/preview-post.png)
 
 **后台入口（首次初始化站长 / 登录）**
 
-![后台入口](https://gcore.jsdelivr.net/gh/YiMing918/ym-blog@main/docs/preview-admin.png)
+![后台入口](https://cdn.jsdelivr.net/gh/YiMing918/ym-blog@main/docs/preview-admin.png)
 
 界面结构文字版（与截图对照）：
 
@@ -280,7 +280,7 @@
 
 「跑 schema」就是把仓库 `schema/` 文件夹里的几个 `.sql` 文件依次在数据库里执行一遍，把文章、评论这些表建出来。一步都不能少、顺序不能反。
 
-![D1 数据库后台](https://gcore.jsdelivr.net/gh/YiMing918/ym-blog@main/docs/cf-d1.png)
+![D1 数据库后台](https://cdn.jsdelivr.net/gh/YiMing918/ym-blog@main/docs/cf-d1.png)
 *建好后的 D1 数据库页（真实后台截图，演示数据）：表建好后能在这里逐张核对，执行初始化脚本也在这个控制台里粘贴运行。*
 
 1. 打开 [dash.cloudflare.com](https://dash.cloudflare.com) 登录 → 左侧菜单点 **存储和数据库（Storage & Databases）→ D1 SQL 数据库（D1 SQL Database）**。
@@ -295,7 +295,7 @@
 
 ### 第 3 步：建两个存储桶 R2，并配好媒体桶
 
-![R2 存储桶后台](https://gcore.jsdelivr.net/gh/YiMing918/ym-blog@main/docs/cf-r2.png)
+![R2 存储桶后台](https://cdn.jsdelivr.net/gh/YiMing918/ym-blog@main/docs/cf-r2.png)
 *R2 桶列表（真实后台截图）：媒体桶与备份桶两个分开建；媒体桶还要绑一个自定义域名，图片视频才能公开访问。*
 
 1. 左侧菜单点 **R2 对象存储（R2 Object Storage）**。如果你从没用过 R2，页面会先让你绑一张银行卡开通（免费额度内不扣费）——按页面提示走完这一步，才能建桶。

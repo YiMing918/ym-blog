@@ -26,18 +26,22 @@ export async function handleRequest(request, env) {
   }
   try {
     let resp = null;
-    resp = await handleFeeds(env, request, method, path);
-    if (!resp && method === 'GET') resp = await handlePages(env, request, method, path, url);
+    // HEAD = GET 不要正文（RFC 9110）：feeds 与访客页面按 GET 处理，
+    // 出口统一剥正文；API 不走这条路，避免 HEAD 触发任何写副作用。
+    const readMethod = method === 'HEAD' ? 'GET' : method;
+    resp = await handleFeeds(env, request, readMethod, path);
+    if (!resp && readMethod === 'GET') resp = await handlePages(env, request, readMethod, path, url);
     if (!resp) resp = await handlePublicApi(env, request, method, path, url);
     if (!resp) resp = await handleAuthApi(env, request, method, path);
     if (!resp) resp = await handleAiApi(env, request, method, path);
     if (!resp) resp = await handleAdminApi(env, request, method, path, url);
     if (!resp) resp = await handleTasksApi(env, request, method, path);
     if (!resp) {
-      if (path.startsWith('/api/')) return fail('not_found', '接口不存在', 404);
+      if (path.startsWith('/api/')) { const f = fail('not_found', '接口不存在', 404); return method === 'HEAD' ? new Response(null, { status: f.status, headers: f.headers }) : f; }
       const settings = await getSettings(env);
       const adminUser = await getSessionUser(env, request);
-      return await notFoundPage(env, request, settings, adminUser);
+      const nf = await notFoundPage(env, request, settings, adminUser);
+      return method === 'HEAD' ? new Response(null, { status: nf.status, headers: nf.headers }) : nf;
     }
     // 统一补安全头（不覆盖 handler 已设的）
     const headers = new Headers(resp.headers);
@@ -45,12 +49,12 @@ export async function handleRequest(request, env) {
       if (!headers.has(k)) headers.set(k, v);
     }
     if (path.startsWith('/admin') || path.startsWith('/api/admin')) headers.set('X-Frame-Options', 'DENY');
-    return new Response(resp.body, { status: resp.status, headers });
+    return new Response(method === 'HEAD' ? null : resp.body, { status: resp.status, headers });
   } catch (e) {
-    if (e instanceof HttpError) return fail(e.code, e.message, e.status);
+    if (e instanceof HttpError) { const f = fail(e.code, e.message, e.status); return method === 'HEAD' ? new Response(null, { status: f.status, headers: f.headers }) : f; }
     // 未知错误：只回中性文案，细节进日志（别把堆栈泄露给访客）
     console.error('unhandled error', e);
-    return fail('internal', '服务器内部错误，请稍后再试', 500);
+    { const f = fail('internal', '服务器内部错误，请稍后再试', 500); return method === 'HEAD' ? new Response(null, { status: f.status, headers: f.headers }) : f; }
   }
 }
 
